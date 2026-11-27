@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meharaz Mini Arcade</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="logo">🎮 MEHARAZ ARCADE</div>
+        <div class="nav-tag">MINI GAME HUB</div>
+
+<button id="soundToggle" class="sound-toggle" onclick="toggleSound()">
+    🔊 SOUND ON
+</button>
+
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <p class="tagline">WELCOME TO THE PLAY ZONE</p>
+            <h1>Ready to <span>Play?</span></h1>
+            <p>Three exciting mini games. One ultimate gaming destination.</p>
+        </section>
+
+<section class="arcade-stats">
+    <div class="stat-card">
+        <span>🎮</span>
+        <p>GAMES PLAYED</p>
+        <h2 id="totalGames">0</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>🏆</span>
+        <p>TOTAL WINS</p>
+        <h2 id="totalWins">0</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>⭐</span>
+        <p>TOTAL POINTS</p>
+        <h2 id="totalPoints">0</h2>
+    </div>
+</section>
+
+        <section class="games">
+            <div class="game-card">
+                <div class="game-icon">🎯</div>
+                <h2>Number Guessing</h2>
+                <p>Can you guess the secret number?</p>
+                <button onclick="startGame('guess')">Play Now →</button>
+            </div>
+
+            <div class="game-card">
+                <div class="game-icon">🧠</div>
+                <h2>Memory Match</h2>
+                <p>Test your memory and match the cards.</p>
+                <button onclick="startGame('memory')">Play Now →</button>
+            </div>
+
+            <div class="game-card">
+                <div class="game-icon">✊</div>
+                <h2>Rock Paper Scissors</h2>
+                <p>Challenge the computer and win!</p>
+                <button onclick="startGame('rps')">Play Now →</button>
+            </div>
+        </section>
+
+        <section id="game-area" class="game-area">
+            <h2>Choose a game to start!</h2>
+            <p>Your next adventure starts here 🚀</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>Made with ❤️ by Meharaz | © 2026</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
