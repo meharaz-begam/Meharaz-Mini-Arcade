@@ -1,58 +1,57 @@
 
-/* ARCADE SOUND ENGINE */
+/* =====================================
+   ARCADE SOUND ENGINE
+===================================== */
 
-let soundEnabled = true;
+let soundEnabled = false;
 let audioContext = null;
 
 function playSound(type) {
     if (!soundEnabled) return;
 
-    try {
-        const AudioCtx =
-            window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
 
-        if (!AudioCtx) return;
+    if (!AudioContextClass) {
+        alert("Audio is not supported in this browser");
+        return;
+    }
 
-        if (!audioContext) {
-            audioContext = new AudioCtx();
-        }
+    if (!audioContext) {
+        audioContext = new AudioContextClass();
+    }
 
-        if (audioContext.state === "suspended") {
-            audioContext.resume();
-        }
-
+    audioContext.resume().then(() => {
         const sounds = {
-            click: [500, 0.08],
-            win: [850, 0.25],
+            click: [500, 0.1],
+            win: [850, 0.3],
             lose: [180, 0.3],
-            match: [650, 0.15],
-            wrong: [250, 0.15]
+            match: [650, 0.2],
+            wrong: [250, 0.2]
         };
 
-        const [frequency, duration] = sounds[type] || sounds.click;
+        const sound = sounds[type];
+        if (!sound) return;
 
         const oscillator = audioContext.createOscillator();
         const gain = audioContext.createGain();
 
         oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
+        oscillator.frequency.value = sound[0];
 
-        gain.gain.setValueAtTime(0.12, audioContext.currentTime);
+        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
         gain.gain.exponentialRampToValueAtTime(
             0.001,
-            audioContext.currentTime + duration
+            audioContext.currentTime + sound[1]
         );
 
         oscillator.connect(gain);
         gain.connect(audioContext.destination);
 
         oscillator.start();
-        oscillator.stop(audioContext.currentTime + duration);
-    } catch (error) {
-        console.log("Sound unavailable:", error);
-    }
+        oscillator.stop(audioContext.currentTime + sound[1]);
+    });
 }
-
 function toggleSound() {
     soundEnabled = !soundEnabled;
 
@@ -62,10 +61,15 @@ function toggleSound() {
         ? "🔊 SOUND ON"
         : "🔇 SOUND OFF";
 
-    if (soundEnabled) playSound("click");
+    if (soundEnabled) {
+        playSound("click");
+    }
 }
 
-// ARCADE DASHBOARD STATS
+
+/* =====================================
+   ARCADE DASHBOARD STATS
+===================================== */
 
 let arcadeStats;
 
@@ -77,6 +81,7 @@ try {
         totalWins: 0,
         totalPoints: 0
     };
+
 } catch (error) {
     arcadeStats = {
         gamesPlayed: 0,
@@ -108,39 +113,81 @@ function addArcadeWin(points) {
 }
 
 
+/* =====================================
+   GAME NAVIGATION
+===================================== */
+
 function startGame(game) {
+
     arcadeStats.gamesPlayed++;
-updateArcadeStats();
+    updateArcadeStats();
+
     const area = document.getElementById("game-area");
+    const gamesSection = document.getElementById("games-section");
+
+    if (gamesSection) {
+        gamesSection.style.display = "none";
+    }
 
     if (game === "guess") {
         showGuessGame(area);
-    } else if (game === "memory") {
+    } 
+    else if (game === "memory") {
         showMemoryGame(area);
-    } else if (game === "rps") {
+    } 
+    else if (game === "rps") {
         showRPSGame(area);
     }
+
+    area.insertAdjacentHTML(
+        "afterbegin",
+        `<button class="game-reset-btn" onclick="showGameMenu()">
+            ← BACK TO GAMES
+        </button>`
+    );
+
+    playSound("click");
 }
 
-// NUMBER GUESSING GAME
+function showGameMenu() {
+
+    document.getElementById("games-section").style.display = "";
+
+    document.getElementById("game-area").innerHTML = `
+        <h2>Choose a game to start!</h2>
+        <p>Your next adventure starts here 🚀</p>
+    `;
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+
+/* =====================================
+   NUMBER GUESSING GAME
+===================================== */
 
 let secretNumber;
 let attempts;
 let guessScore = 0;
 
-
 function showGuessGame(area) {
+
     secretNumber = Math.floor(Math.random() * 100) + 1;
     attempts = 7;
 
     area.innerHTML = `
         <div class="game-panel">
+
             <div class="game-top">
                 <span class="game-label">🎯 ARCADE CHALLENGE</span>
                 <span class="level-badge">LEVEL 01</span>
             </div>
 
             <h2 class="game-heading">Number Guessing</h2>
+
             <p class="game-description">
                 Find the secret number between 1 and 100.
                 You have 7 chances!
@@ -151,6 +198,7 @@ function showGuessGame(area) {
             </div>
 
             <div class="guess-input-area">
+
                 <input id="guessInput"
                     type="number"
                     min="1"
@@ -160,9 +208,11 @@ function showGuessGame(area) {
                 <button class="game-primary-btn" onclick="checkGuess()">
                     SUBMIT GUESS →
                 </button>
+
             </div>
 
             <div class="guess-status">
+
                 <div class="status-box">
                     <span>ATTEMPTS LEFT</span>
                     <h3 id="attemptInfo">7 / 7</h3>
@@ -172,6 +222,7 @@ function showGuessGame(area) {
                     <span>YOUR SCORE</span>
                     <h3 id="guessScore">${guessScore}</h3>
                 </div>
+
             </div>
 
             <div class="game-message" id="guessMessage">
@@ -179,49 +230,84 @@ function showGuessGame(area) {
             </div>
 
             <button class="game-reset-btn"
-                onclick="showGuessGame(document.getElementById('game-area'))">
+                onclick="startGame('guess')">
                 ↻ Restart Game
             </button>
+
         </div>
     `;
 }
 
 function checkGuess() {
+
     const input = document.getElementById("guessInput");
     const message = document.getElementById("guessMessage");
     const info = document.getElementById("attemptInfo");
+
     const guess = Number(input.value);
 
-    if (input.value === "" || !Number.isInteger(guess) || guess < 1 || guess > 100) {
+    if (
+        input.value === "" ||
+        !Number.isInteger(guess) ||
+        guess < 1 ||
+        guess > 100
+    ) {
         message.textContent = "⚠️ Enter a number between 1 and 100!";
+        playSound("wrong");
         return;
     }
 
     attempts--;
 
     if (guess === secretNumber) {
+
         const points = attempts * 10;
+
         guessScore += points;
         addArcadeWin(points);
-        message.textContent = "🎉 Correct! You won " + points + " points!";
-        info.textContent = "The secret number was " + secretNumber;
+
+        message.textContent =
+            "🎉 Correct! You won " + points + " points!";
+
+        info.textContent =
+            "The secret number was " + secretNumber;
+
         input.disabled = true;
+
+        playSound("win");
+
     } else if (attempts === 0) {
-        message.textContent = "😢 Game Over! Number was " + secretNumber;
+
+        message.textContent =
+            "😢 Game Over! Number was " + secretNumber;
+
         info.textContent = "No attempts left!";
+
         input.disabled = true;
+
+        playSound("lose");
+
     } else {
+
         message.textContent = guess < secretNumber
             ? "⬆️ Too Low! Try Higher!"
             : "⬇️ Too High! Try Lower!";
+
         info.textContent = attempts + " / 7";
+
         input.value = "";
+
+        playSound("wrong");
     }
 
-    document.getElementById("guessScore").textContent = "Score: " + guessScore;
+    document.getElementById("guessScore").textContent =
+        "Score: " + guessScore;
 }
 
-// MEMORY MATCH GAME
+
+/* =====================================
+   MEMORY MATCH GAME
+===================================== */
 
 let memoryCards = [];
 let flippedCards = [];
@@ -230,6 +316,7 @@ let memoryMoves = 0;
 let memoryLocked = false;
 
 function showMemoryGame(area) {
+
     const emojis = ["🐶", "🐱", "🚀", "🍕"];
 
     memoryCards = [...emojis, ...emojis]
@@ -241,52 +328,7 @@ function showMemoryGame(area) {
     memoryLocked = false;
 
     area.innerHTML = `
-        <h2>🧠 Memory Match</h2>
-        <p>Find all 4 matching pairs!</p>
-        <h3 id="memoryMoves">Moves: 0</h3>
-        <h3 id="memoryPairs">Matched: 0 / 4</h3>
-        <div id="memoryBoard"
-            style="display:grid;grid-template-columns:repeat(4,minmax(0,75px));justify-content:center;gap:12px;margin:25px auto;">
-        </div>
-        <h3 id="memoryMessage">Let's play!</h3>
-        <button onclick="showMemoryGame(document.getElementById('game-area'))">
-            Restart Game
-        </button>
-    `;
 
-    const board = document.getElementById("memoryBoard");
-
-    memoryCards.forEach((emoji, index) => {
-        const card = document.createElement("button");
-
-        card.textContent = "❓";
-        card.style.cssText = `
-            width:75px;
-            height:75px;
-            font-size:28px;
-            margin:0;
-            padding:0;
-            border-radius:12px;
-            background:#293450;
-        `;
-
-        card.addEventListener("click", () => flipMemoryCard(index, card));
-        board.appendChild(card);
-    });
-}
-
-function showMemoryGame(area) {
-    const emojis = ["🐶", "🐱", "🚀", "🍕"];
-
-    memoryCards = [...emojis, ...emojis]
-        .sort(() => Math.random() - 0.5);
-
-    flippedCards = [];
-    matchedPairs = 0;
-    memoryMoves = 0;
-    memoryLocked = false;
-
-    area.innerHTML = `
         <div class="game-panel memory-panel">
 
             <div class="game-top">
@@ -295,11 +337,13 @@ function showMemoryGame(area) {
             </div>
 
             <h2 class="game-heading">Memory Match</h2>
+
             <p class="game-description">
                 Flip the cards, find the matching pairs and test your memory!
             </p>
 
             <div class="guess-status">
+
                 <div class="status-box">
                     <span>TOTAL MOVES</span>
                     <h3 id="memoryMoves">0</h3>
@@ -309,6 +353,7 @@ function showMemoryGame(area) {
                     <span>MATCHED PAIRS</span>
                     <h3 id="memoryPairs">0 / 4</h3>
                 </div>
+
             </div>
 
             <div id="memoryBoard" class="memory-board"></div>
@@ -318,15 +363,17 @@ function showMemoryGame(area) {
             </div>
 
             <button class="game-reset-btn"
-                onclick="showMemoryGame(document.getElementById('game-area'))">
+                onclick="startGame('memory')">
                 ↻ Restart Game
             </button>
+
         </div>
     `;
 
     const board = document.getElementById("memoryBoard");
 
     memoryCards.forEach((emoji, index) => {
+
         const card = document.createElement("button");
 
         card.className = "memory-card";
@@ -341,37 +388,63 @@ function showMemoryGame(area) {
 }
 
 function flipMemoryCard(index, card) {
-    if (memoryLocked || flippedCards.some(item => item.index === index)) {
+
+    if (
+        memoryLocked ||
+        flippedCards.some(item => item.index === index)
+    ) {
         return;
     }
 
     card.textContent = memoryCards[index];
     card.disabled = true;
-    flippedCards.push({ index, card });
+
+    flippedCards.push({
+        index,
+        card
+    });
+
+    playSound("click");
 
     if (flippedCards.length === 2) {
+
         memoryMoves++;
 
         document.getElementById("memoryMoves").textContent =
-            "Moves: " + memoryMoves;
+            memoryMoves;
 
-        if (memoryCards[flippedCards[0].index] === memoryCards[flippedCards[1].index]) {
+        if (
+            memoryCards[flippedCards[0].index] ===
+            memoryCards[flippedCards[1].index]
+        ) {
+
             matchedPairs++;
 
             document.getElementById("memoryPairs").textContent =
-                "Matched: " + matchedPairs + " / 4";
+                matchedPairs + " / 4";
 
             flippedCards = [];
 
+            playSound("match");
+
             if (matchedPairs === 4) {
-                addArcadeWin(points);
+
+                addArcadeWin(100);
+
                 document.getElementById("memoryMessage").textContent =
-    "🏆 Perfect! You matched all cards!";
+                    "🏆 Perfect! You matched all cards!";
+
+                playSound("win");
             }
+
         } else {
+
             memoryLocked = true;
 
+            playSound("wrong");
+
             setTimeout(() => {
+
                 flippedCards.forEach(item => {
                     item.card.textContent = "❓";
                     item.card.disabled = false;
@@ -379,23 +452,27 @@ function flipMemoryCard(index, card) {
 
                 flippedCards = [];
                 memoryLocked = false;
+
             }, 800);
         }
     }
 }
 
-// ROCK PAPER SCISSORS - NEXT
 
+/* =====================================
+   ROCK PAPER SCISSORS
+===================================== */
 
 let playerScore = 0;
 let computerScore = 0;
 
-
 function showRPSGame(area) {
+
     playerScore = 0;
     computerScore = 0;
 
     area.innerHTML = `
+
         <div class="game-panel rps-panel">
 
             <div class="game-top">
@@ -404,11 +481,13 @@ function showRPSGame(area) {
             </div>
 
             <h2 class="game-heading">Rock Paper Scissors</h2>
+
             <p class="game-description">
                 Choose your weapon and defeat the computer!
             </p>
 
             <div class="rps-scoreboard">
+
                 <div class="rps-player">
                     <div class="rps-avatar">😎</div>
                     <h3>YOU</h3>
@@ -422,11 +501,13 @@ function showRPSGame(area) {
                     <h3>COMPUTER</h3>
                     <span id="rpsComputerScore">0</span>
                 </div>
+
             </div>
 
             <h3 class="rps-prompt">CHOOSE YOUR MOVE</h3>
 
             <div class="rps-choices">
+
                 <button class="rps-choice" onclick="playRPS('Rock')">
                     <span>🪨</span>
                     <small>ROCK</small>
@@ -441,9 +522,11 @@ function showRPSGame(area) {
                     <span>✂️</span>
                     <small>SCISSORS</small>
                 </button>
+
             </div>
 
             <div class="rps-battle">
+
                 <div>
                     <span>YOUR MOVE</span>
                     <h3 id="rpsPlayer">❔</h3>
@@ -455,6 +538,7 @@ function showRPSGame(area) {
                     <span>COMPUTER MOVE</span>
                     <h3 id="rpsComputer">❔</h3>
                 </div>
+
             </div>
 
             <div class="game-message rps-result" id="rpsResult">
@@ -462,7 +546,7 @@ function showRPSGame(area) {
             </div>
 
             <button class="game-reset-btn"
-                onclick="showRPSGame(document.getElementById('game-area'))">
+                onclick="startGame('rps')">
                 ↻ Restart Battle
             </button>
 
@@ -470,9 +554,8 @@ function showRPSGame(area) {
     `;
 }
 
-
-
 function playRPS(playerChoice) {
+
     const choices = ["Rock", "Paper", "Scissors"];
 
     const icons = {
@@ -488,21 +571,37 @@ function playRPS(playerChoice) {
     let resultClass = "";
 
     if (playerChoice === computerChoice) {
+
         result = "🤝 IT'S A DRAW!";
         resultClass = "draw";
+
+        playSound("click");
+
     } else if (
+
         (playerChoice === "Rock" && computerChoice === "Scissors") ||
         (playerChoice === "Paper" && computerChoice === "Rock") ||
         (playerChoice === "Scissors" && computerChoice === "Paper")
+
     ) {
+
         result = "🏆 YOU WIN!";
         resultClass = "win";
+
         playerScore++;
+
         addArcadeWin(10);
+
+        playSound("win");
+
     } else {
+
         result = "🤖 COMPUTER WINS!";
         resultClass = "lose";
+
         computerScore++;
+
+        playSound("lose");
     }
 
     document.getElementById("rpsPlayer").textContent =
@@ -512,12 +611,28 @@ function playRPS(playerChoice) {
         icons[computerChoice] + " " + computerChoice;
 
     const resultBox = document.getElementById("rpsResult");
+
     resultBox.textContent = result;
-    resultBox.className = "game-message rps-result " + resultClass;
+
+    resultBox.className =
+        "game-message rps-result " + resultClass;
 
     document.getElementById("rpsPlayerScore").textContent =
         playerScore;
 
     document.getElementById("rpsComputerScore").textContent =
         computerScore;
+}
+
+
+/* =====================================
+   INITIALIZE DASHBOARD
+===================================== */
+
+updateArcadeStats();
+
+const soundButton = document.getElementById("soundToggle");
+
+if (soundButton) {
+    soundButton.textContent = "🔇 SOUND OFF";
 }
